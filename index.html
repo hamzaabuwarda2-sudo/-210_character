@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>بطولة الشخصيات — اختار الأفضل</title>
+<style>
+  :root{
+    --bg:#0f1724;
+    --card:#0b1220;
+    --muted:#9aa6b2;
+    --accent:#60a5fa;
+    --accent-2:#7c3aed;
+    --glass: rgba(255,255,255,0.04);
+    --success:#34d399;
+  }
+  *{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#071026 0%, #071b2a 100%);color:#e6eef6}
+  .wrap{max-width:1100px;margin:28px auto;padding:20px;}
+  header{display:flex;gap:16px;align-items:center;justify-content:space-between}
+  h1{margin:0;font-size:20px}
+  .sub{color:var(--muted);font-size:13px}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:14px;padding:18px;margin-top:16px;box-shadow:0 6px 24px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
+  .hero{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+  .btn {
+    border: none;
+    padding:18px 16px;
+    border-radius:12px;
+    font-size:18px;
+    cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s;
+    box-shadow: 0 6px 18px rgba(2,6,23,0.6);
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    color:#eaf6ff;
+    text-align:center;
+  }
+  .btn:active{transform:translateY(2px)}
+  .btn-strong{background:linear-gradient(90deg,var(--accent),var(--accent-2));box-shadow:0 12px 30px rgba(124,58,237,0.18)}
+  .meta{display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .progress{height:12px;background:var(--glass);border-radius:999px;overflow:hidden}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:0%}
+  .controls{display:flex;gap:10px;flex-wrap:wrap}
+  .small{font-size:13px;color:var(--muted)}
+  .status{font-weight:600}
+  .footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:12px;flex-wrap:wrap}
+  .table{margin-top:16px;border-radius:10px;overflow:hidden}
+  table{width:100%;border-collapse:collapse;background:transparent}
+  th,td{padding:10px 12px;text-align:left}
+  th{font-size:13px;color:var(--muted);background:rgba(255,255,255,0.02)}
+  tr:nth-child(odd) td{background:rgba(255,255,255,0.01)}
+  .muted{color:var(--muted)}
+  .export-area{display:flex;gap:8px;align-items:center}
+  .topbar{display:flex;gap:10px;align-items:center}
+  .search{flex:1;display:flex;gap:8px}
+  input,select,textarea{padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit}
+  .small-btn{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,0.02);cursor:pointer}
+  .hint{font-size:13px;color:var(--muted);margin-top:8px}
+  @media (max-width:800px){
+    .compare{grid-template-columns:1fr}
+    .wrap{padding:12px}
+    .btn{font-size:16px;padding:14px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>بطولة اختيار الأفضل — ترتيب الشخصيات</h1>
+      <div class="sub">اختر الأفضل بين اسمين كل مرة. البرنامج يستنتج علاقات (transitive) لتقليل الأسئلة ويعطي ترتيب نهائي.</div>
+    </div>
+    <div class="topbar">
+      <div class="small muted">210 شخصيات</div>
+      <button id="resetBtn" class="small-btn">إعادة ضبط</button>
+      <button id="exportBtn" class="small-btn">تصدير JSON</button>
+      <button id="importBtn" class="small-btn">استيراد JSON</button>
+      <input id="importInput" type="file" accept="application/json" style="display:none" />
+    </div>
+  </header>
+
+  <div class="card hero" id="mainCard" aria-live="polite">
+    <div class="meta">
+      <div>
+        <div class="status" id="questionTitle">جاهز للبدء</div>
+        <div class="hint">الأسئلة المتبقية تعتمد على ما استنتجناه حتى الآن.</div>
+      </div>
+      <div style="min-width:220px">
+        <div class="small muted">تقدم المسابقة</div>
+        <div class="progress" style="margin-top:8px"><i id="progressBar"></i></div>
+        <div style="font-size:12px;margin-top:6px;color:var(--muted)"><span id="knownCount">0</span> علاقة معلومه من <span id="totalPairs">0</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px;padding:16px;">
+      <div class="compare" id="compareArea">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="font-size:13px;color:var(--muted)">الاختيار</div>
+          <button id="leftBtn" class="btn btn-strong" style="background:linear-gradient(90deg, #2dd4bf, #60a5fa);">Left</button>
+          <div class="small muted" id="leftMeta">wins: 0</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="font-size:13px;color:var(--muted)">أو</div>
+          <button id="rightBtn" class="btn" style="background:linear-gradient(90deg,#ffb86b,#ff6b6b);">Right</button>
+          <div class="small muted" id="rightMeta">wins: 0</div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div class="controls">
+          <button id="skipBtn" class="small-btn">تخطي زوج</button>
+          <button id="autoBtn" class="small-btn">أملأ تلقائياً</button>
+          <button id="finishBtn" class="small-btn">احسب الترتيب الآن</button>
+        </div>
+        <div class="muted">أسرع اقتراح للزوج التالي يعكس أفضل استفادة لاستنتاج الترتيب.</div>
+      </div>
+    </div>
+
+    <div class="card table" id="resultCard" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 style="margin:6px 0 0 0">الترتيب الحالي</h3>
+        <div class="export-area">
+          <button id="copyRanking" class="small-btn">نسخ الترتيب</button>
+          <button id="downloadRanking" class="small-btn">تحميل CSV</button>
+        </div>
+      </div>
+      <table id="rankingTable" style="margin-top:8px">
+        <thead><tr><th>#</th><th>الاسم</th><th>Wins (inferred)</th><th>Direct Wins</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div style="margin-top:18px;color:var(--muted);font-size:13px">
+    ملاحظة: يمكنك استيراد/تصدير الحالة لحفظ التقدم. زر "أملأ تلقائياً" يستخدم استنتاجات حالية ليملأ باقي العلاقات بشكل منطقي (قد يستغرق لحظات).
+  </div>
+</div>
+
+<script>
+/*
+  Tournament inference system for 210 characters.
+  - relation[i][j] = 1 means i > j (i beats j)
+  - relation[i][j] = -1 means i < j
+  - 0 means unknown
+  - We'll maintain closure via transitive closure (Floyd–Warshall style) after each answer.
+*/
+
+// ---------- Characters list (210) ----------
+const CHARACTERS = [
+"Robert Baratheon",
+"Ned Stark",
+"Daenerys Targaryen",
+"Jon Snow",
+"Sandor Clegane",
+"Cersei Lannister",
+"jaime lannister",
+"Ramsay bolton",
+"Arya Stark",
+"Jorah Mormont",
+"Tyrion Lannister",
+"Sansa Stark",
+"Bran Stark",
+"Robb Stark",
+"Theon Greyjoy",
+"Samwell Tarly",
+"Petyr Baelish",
+"Lord Varys",
+"Tywin Lannisterq",
+"Rick Grimes",
+"Daryl Dixon",
+"Judith Grimes",
+"Carl Grimes",
+"Michonne",
+"Glenn Rhee",
+"Maggie Greene",
+"Hershel Greene",
+"Lori Grimes",
+"Shane Walsh",
+"Andrea Harrison",
+"Carol Peletier",
+"Philip The Governor",
+"Morgan Jones",
+"Eugene Porter",
+"Abraham Ford",
+"Rosita Espinosa",
+"Tara Chambler",
+"Gabriel Stokes",
+"Beth Greene",
+"Merle Dixon",
+"T-Dog (Theodore Douglas)",
+"Dale Horvath",
+"Tyreese Williams",
+"Sasha Williams",
+"Jesus Monroe (Paul Rovia)",
+"Negan Smith",
+"Dwight",
+"Alpha (Whisperers leader)",
+"Beta (Whisperers second)",
+"Joffrey Baratheon",
+"Ragnar Lothbrok",
+"Lagertha Lothbrok",
+"Bjorn Ironside",
+"Ivar Lothbrok",
+"Ubbe Lothbrok",
+"Hvitserk Lothbrok",
+"Sigurd Lothbrok",
+"Aslaug Lothbrok",
+"Rollo Lothbrok",
+"Floki Vilgerdarson",
+"Athelstan (The monk)",
+"Ecbert Wessex",
+"Aethelwulf Wessex",
+"Alfred Wessex",
+"Judith Wessex",
+"Marie Moreau",
+"Harald Finehair",
+"Halfdan Finehair",
+"Oleg Kiev",
+"Igor Kiev",
+"Frank Castle",
+"Billy Russo",
+"Dinah Madani",
+"Curtis Hoyle",
+"(Micro) David Lieberman",
+"(تميم) John Pilgrim",
+"Sam Stein",
+"Karen Page",
+"Emy Prndex",
+"Krista Dumont",
+"Oswald Cobb",
+"Sofia Falcone",
+"Victor Aguilar",
+"Francis Cobb",
+"Salvatore Maroni",
+"Jack Reacher",
+"Oscar Finlay",
+"Roscoe Conklin",
+"KJ Kliner",
+"Neagley Frances",
+"David O’Donnell",
+"Karla Dixon",
+"Shane Langston",
+"Gaitano Russo",
+"Susan Duffy",
+"Richard Beck",
+"Guillermo Villanueva",
+"Paulie van Hoven",
+"Zachary Beck",
+"Steven Elliot",
+"Billy Butcher",
+"Hughie Campbell",
+"Homelander (ابو ريان)",
+"Starlight (Annie January)",
+"Queen Maeve (Maggie Shaw)",
+"A-Train (Reginald Franklin)",
+"The Deep (Kevin Moskowitz)",
+"Black Noir (Irving)",
+"Kimiko Miyashiro",
+"Frenchie (Serge)",
+"Stan Edgar",
+"Victoria Neuman",
+"Soldier Boy (Ben)",
+"Ryan Butcher",
+"Mother’s Milk (Marvin T. Milk)",
+"Stormfront (Klara Risinger)",
+"Ashley Barrett",
+"The Night King",
+"Boyd Stevens",
+"Tabitha Matthews",
+"Jim Matthews",
+"Julie Matthews",
+"Ethan Matthews",
+"Sara Myers",
+"Ellis Stevens",
+"Fatima Hassan",
+"Donna Raines",
+"Kenny Liu",
+"Jade Herrera",
+"Kristi Miller",
+"Randall Cho",
+"Smiley (creature)",
+"Victor (no last name)",
+"Father Khatri",
+"Elgin Williams",
+"Michael Scofield",
+"Lincoln Burrows",
+"Sara Tancredi",
+"Fernando Sucre",
+"Theodore Bagwell",
+"Benjamin Franklin(C-not)",
+"Alexander Mahone",
+"John Abruzzi",
+"Veronica Donovan",
+"Paul Kellerman",
+"James Whistler",
+"Brad Bellick",
+"Donald Self",
+"Charles Patoshik (Haywire)",
+"Gretchen Morgan",
+"Seong Gi-hun (456)",
+"Cho Sang-woo (218)",
+"Kang Sae-byeok (067)",
+"Oh Il-nam (001،العجوز)",
+"Jang Deok-su (101,البلطجي)",
+"Han Mi-nyeo",
+"Abdul Ali (199)",
+"Hwang Jun-ho (police)",
+"Hwang In-ho (front man)",
+"Ji-yeong (240)",
+"Sergio Marquina (The Professor)",
+"Raquel Murillo (Lisbon)",
+"Andrés de Fonollosa (Berlin)",
+"Aníbal Cortés (Rio)",
+"Silene Oliveira (Tokyo)",
+"Agata Jiménez (Nairobi)",
+"Mónica Gaztambide (Stockholm)",
+"Arturo Román",
+"Helsinki (Yashin Dasáyev)",
+"Oslo (Radko Dragic)",
+"Martín Berrote (Palermo)",
+"Alicia Sierra",
+"Marseille (Jakov)",
+"Suárez",
+"Daniel Ramos (Denver)",
+"Rhaenyra Targaryen",
+"Daemon Targaryen",
+"Viserys Targaryen",
+"Alicent Hightower",
+"Otto Hightower",
+"Corlys Velaryon",
+"Rhaenys Targaryen",
+"Laenor Velaryon",
+"Laena Velaryon",
+"Aegon II Targaryen",
+"Aemond Targaryen",
+"Helaena Targaryen",
+"Jacaerys Velaryon",
+"Lucerys Velaryon",
+"Joffrey Velaryon",
+"Ser Harwin Strong",
+"Ser Criston Cole",
+"Dexter Morgan",
+"Debra Morgan",
+"James Doakes",
+"Lila West",
+"Rita Bennett",
+"Vince Masuka",
+"Brian Moser",
+"Angel Batista",
+"Tony Soprano",
+"Walter White",
+"Jesse Pinkman",
+"Tomas Chilbi",
+"Uhtred of Bebbanburg",
+"Sam Riordan",
+"Andre Anderson",
+"Cate Dunlap",
+"Jordan Li",
+"Emma Meyer (Little Cricket)"
+];
+// ---------- End characters ----------
+
+const n = CHARACTERS.length;
+const totalPairs = n*(n-1)/2;
+
+// relation: typed as Int8Array array to reduce memory
+let relation = []; // matrix n x n with 0/1/-1
+let directWins = new Array(n).fill(0);
+
+let knownPairs = 0;
+
+// UI elements
+const leftBtn = document.getElementById('leftBtn');
+const rightBtn = document.getElementById('rightBtn');
+const leftMeta = document.getElementById('leftMeta');
+const rightMeta = document.getElementById('rightMeta');
+const questionTitle = document.getElementById('questionTitle');
+const progressBar = document.getElementById('progressBar');
+const knownCountEl = document.getElementById('knownCount');
+const totalPairsEl = document.getElementById('totalPairs');
+const resultCard = document.getElementById('resultCard');
+const rankingTableBody = document.querySelector('#rankingTable tbody');
+
+const skipBtn = document.getElementById('skipBtn');
+const autoBtn = document.getElementById('autoBtn');
+const finishBtn = document.getElementById('finishBtn');
+const resetBtn = document.getElementById('resetBtn');
+const exportBtn = document.getElementById('exportBtn');
+const importBtn = document.getElementById('importBtn');
+const importInput = document.getElementById('importInput');
+const copyRanking = document.getElementById('copyRanking');
+const downloadRanking = document.getElementById('downloadRanking');
+const totalPairsSpan = document.getElementById('totalPairs');
+
+// state for current pair
+let currentPair = null; // [i,j]
+
+// ---------- Initialization ----------
+function initMatrix(){
+  relation = new Array(n);
+  for(let i=0;i<n;i++){
+    relation[i] = new Int8Array(n);
+  }
+  knownPairs = 0;
+  directWins.fill(0);
+  saveState();
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem('tourney_v1_state');
+    if(!raw) return false;
+    const data = JSON.parse(raw);
+    if(!data.relation || data.relation.length !== n) return false;
+    // load relation
+    for(let i=0;i<n;i++){
+      for(let j=0;j<n;j++){
+        relation[i][j] = data.relation[i][j];
+      }
+    }
+    directWins = data.directWins.slice();
+    knownPairs = countKnownPairs();
+    return true;
+  }catch(e){ console.warn('load fail',e); return false; }
+}
+
+function saveState(){
+  try{
+    const serial = { relation: [], directWins: directWins.slice() };
+    for(let i=0;i<n;i++){
+      // convert typed array to normal for storage
+      serial.relation.push(Array.from(relation[i]));
+    }
+    localStorage.setItem('tourney_v1_state', JSON.stringify(serial));
+  }catch(e){ console.warn('save fail',e); }
+}
+
+function resetState(){
+  if(confirm('هل تريد فعلاً إعادة ضبط كل النتائج؟')) {
+    initMatrix();
+    updateUI();
+    chooseNext();
+  }
+}
+
+// ---------- Utilities ----------
+function countKnownPairs(){
+  let cnt=0;
+  for(let i=0;i<n;i++){
+    for(let j=i+1;j<n;j++){
+      if(relation[i][j] !== 0 || relation[j][i] !== 0) cnt++;
+    }
+  }
+  return cnt;
+}
+
+function updateProgress(){
+  knownPairs = countKnownPairs();
+  knownCountEl.textContent = knownPairs;
+  totalPairsEl.textContent = totalPairs;
+  const pct = Math.round((knownPairs/totalPairs)*10000)/100;
+  progressBar.style.width = Math.max(0,Math.min(100,pct))+'%';
+}
+
+// apply transitive closure (Floyd–Warshall style)
+function applyTransitiveClosure(){
+  // if i>k and k>j => i>j
+  // We'll do repeated pass until no change to be safe
+  let changed = true;
+  let passes = 0;
+  while(changed && passes < 8){
+    changed = false;
+    passes++;
+    for(let k=0;k<n;k++){
+      for(let i=0;i<n;i++){
+        if(relation[i][k] !== 1) continue;
+        for(let j=0;j<n;j++){
+          if(i===j) continue;
+          if(relation[k][j] === 1 && relation[i][j] === 0){
+            relation[i][j] = 1;
+            relation[j][i] = -1;
+            changed = true;
+          }
+        }
+      }
+    }
+  }
+  // recompute directWins as count of direct ones (only directWins track direct choices)
+  // note: directWins is updated when we make an explicit choice; not overwritten here.
+  saveState();
+}
+
+// mark explicit result: winnerIndex beats loserIndex
+function addResult(winnerIndex, loserIndex, explicit=true){
+  if(relation[winnerIndex][loserIndex] === 1) return; // already known
+  relation[winnerIndex][loserIndex] = 1;
+  relation[loserIndex][winnerIndex] = -1;
+  if(explicit) {
+    directWins[winnerIndex] = (directWins[winnerIndex]||0) + 1;
+  }
+  applyTransitiveClosure();
+  updateProgress();
+}
+
+// heuristic score estimate: number of nodes that i is known to beat (inferred included)
+function dominanceScore(i){
+  let cnt=0;
+  for(let j=0;j<n;j++) if(relation[i][j] === 1) cnt++;
+  return cnt;
+}
+
+// choose next pair: find two indices i<j such that relation unknown
+// heuristic: prefer pairs with close dominance score and low known relation
+function chooseNext(){
+  // find unknown pairs
+  let candidates = [];
+  for(let i=0;i<n;i++){
+    for(let j=i+1;j<n;j++){
+      if(relation[i][j] === 0 && relation[j][i] === 0){
+        const si = dominanceScore(i);
+        const sj = dominanceScore(j);
+        candidates.push({i,j, diff: Math.abs(si-sj), sum: si+sj});
+      }
+    }
+  }
+  if(candidates.length === 0){
+    // all known
+    currentPair = null;
+    questionTitle.textContent = 'اكتمل جمع العلاقات — اضغط "احسب الترتيب الآن"';
+    leftBtn.textContent = '—';
+    rightBtn.textContent = '—';
+    leftMeta.textContent = '';
+    rightMeta.textContent = '';
+    resultCard.style.display = 'block';
+    return null;
+  }
+  // sort by smallest diff (so compare close competitors), then smallest sum (lower scores first)
+  candidates.sort((a,b)=> a.diff - b.diff || a.sum - b.sum || Math.random()-0.5);
+  const pick = candidates[0];
+  currentPair = [pick.i, pick.j];
+  renderCurrentPair();
+  return currentPair;
+}
+
+function renderCurrentPair(){
+  if(!currentPair) return;
+  const [i,j] = currentPair;
+  leftBtn.textContent = CHARACTERS[i];
+  rightBtn.textContent = CHARACTERS[j];
+  leftMeta.textContent = `قدرة تقريبية: ${dominanceScore(i)} (انتصارات)`;
+  rightMeta.textContent = `قدرة تقريبية: ${dominanceScore(j)} (انتصارات)`;
+  questionTitle.textContent = `من الأفضل؟`;
+}
+
+// ---------- Event handlers ----------
+leftBtn.addEventListener('click',()=>{
+  if(!currentPair) return;
+  addResult(currentPair[0], currentPair[1], true);
+  saveState();
+  resultCard.style.display = 'none';
+  chooseNext();
+});
+rightBtn.addEventListener('click',()=>{
+  if(!currentPair) return;
+  addResult(currentPair[1], currentPair[0], true);
+  saveState();
+  resultCard.style.display = 'none';
+  chooseNext();
+});
+
+skipBtn.addEventListener('click',()=>{
+  // push the current pair to the end by marking them as skipped once in memory (we won't store skip state, just pick next)
+  // Simple behavior: shuffle next candidate
+  // We'll pick a different candidate by temporarily marking a fake relation absent and choosing next
+  // Implementation: choose the next candidate in the sorted list (we re-run chooseNext but skip current)
+  const old = currentPair;
+  // mark invisible by setting a temporary preference: try to select another by reselecting among candidates excluding current pair
+  let found = false;
+  for(let i=0;i<n;i++){
+    for(let j=i+1;j<n;j++){
+      if(relation[i][j] === 0 && relation[j][i] === 0){
+        if(!(old && old[0]===i && old[1]===j)){
+          currentPair = [i,j];
+          found = true;
+          break;
+        }
+      }
+    }
+    if(found) break;
+  }
+  if(!found) { chooseNext(); return; }
+  renderCurrentPair();
+});
+
+autoBtn.addEventListener('click', async ()=>{
+  // Fill automatically using current inferences:
+  // We'll repeatedly pick unknown pairs and make the algorithm choose the stronger between them using simple heuristic:
+  // If dominanceScore differs significantly, take higher as winner; else ask user — but "auto" should finish: we'll compare by dominanceScore and choose winner deterministically.
+  if(!confirm('هذا سيملأ باقي المقارنات تلقائياً باستخدام استنتاجات وتقديرات. هل تريد المتابعة؟')) return;
+  // Note: to keep UI responsive, we'll do in batches
+  let loop = 0;
+  while(true){
+    const cp = chooseNext();
+    if(!cp) break;
+    const [i,j] = cp;
+    const si = dominanceScore(i), sj = dominanceScore(j);
+    // if either already dominates many, pick that; else use lexicographic fallback
+    let winner = (si > sj) ? i : (sj > si) ? j : (Math.random()<0.5?i:j);
+    addResult(winner, (winner===i?j:i), false);
+    // small delay to allow UI update
+    loop++;
+    if(loop % 40 === 0){
+      await new Promise(r=>setTimeout(r,20));
+    }
+  }
+  applyTransitiveClosure();
+  updateUI();
+  alert('اكتمل الملء التلقائي استناداً إلى التقديرات الحالية.');
+  resultCard.style.display = 'block';
+});
+
+// Finish / compute ranking
+finishBtn.addEventListener('click',()=>{
+  computeAndShowRanking();
+});
+
+resetBtn.addEventListener('click', resetState);
+
+exportBtn.addEventListener('click', ()=>{
+  // export current state as JSON
+  try{
+    const serial = { relation: [], directWins: directWins.slice(), names: CHARACTERS.slice() };
+    for(let i=0;i<n;i++) serial.relation.push(Array.from(relation[i]));
+    const blob = new Blob([JSON.stringify(serial, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+    a.href = url;
+    a.download = 'tourney_state.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }catch(e){ console.warn(e); alert('فشل التصدير'); }
+});
+
+importBtn.addEventListener('click', ()=> importInput.click());
+importInput.addEventListener('change', ()=>{
+  const file = importInput.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (e)=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      if(!data || !data.relation || !Array.isArray(data.relation) || data.relation.length !== n){
+        alert('ملف غير متوافق (تأكد أنه نفس نسخة القائمة ذات 210 شخصيات).');
+        return;
+      }
+      for(let i=0;i<n;i++){
+        for(let j=0;j<n;j++){
+          relation[i][j] = data.relation[i][j];
+        }
+      }
+      if(data.directWins && data.directWins.length===n) directWins = data.directWins.slice();
+      applyTransitiveClosure();
+      updateUI();
+      alert('تم الاستيراد بنجاح.');
+    }catch(err){ console.warn(err); alert('فشل قراءة الملف'); }
+  };
+  reader.readAsText(file);
+});
+
+copyRanking.addEventListener('click', ()=>{
+  const rows = Array.from(rankingTableBody.querySelectorAll('tr')).map(tr=>tr.innerText.replace(/\t/g,','));
+  const txt = rows.join('\n');
+  navigator.clipboard?.writeText(txt).then(()=> alert('تم نسخ الترتيب للوح المؤقت.'));
+});
+
+downloadRanking.addEventListener('click', ()=>{
+  const data = buildRankingCSV();
+  const blob = new Blob([data], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'ranking.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// ---------- Ranking computation ----------
+function computeRankingList(){
+  // We will compute a score per character: number of others they beat (inferred included).
+  // For ties, break by directWins, then by name.
+  const arr = [];
+  for(let i=0;i<n;i++){
+    const beats = dominanceScore(i);
+    arr.push({i, name: CHARACTERS[i], beats, direct: directWins[i] || 0});
+  }
+  arr.sort((a,b)=>{
+    if(b.beats !== a.beats) return b.beats - a.beats;
+    if(b.direct !== a.direct) return b.direct - a.direct;
+    return a.name.localeCompare(b.name, 'en');
+  });
+  return arr;
+}
+
+function computeAndShowRanking(){
+  applyTransitiveClosure();
+  const ranking = computeRankingList();
+  // populate table
+  rankingTableBody.innerHTML = '';
+  for(let idx=0; idx<ranking.length; idx++){
+    const r = ranking[idx];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${idx+1}</td><td>${escapeHtml(r.name)}</td><td>${r.beats}</td><td>${r.direct}</td>`;
+    rankingTableBody.appendChild(tr);
+  }
+  resultCard.style.display = 'block';
+  updateUI();
+}
+
+function buildRankingCSV(){
+  const ranking = computeRankingList();
+  const lines = [['Rank','Name','Beats','DirectWins']];
+  ranking.forEach((r, i)=> lines.push([i+1, r.name, r.beats, r.direct]));
+  return lines.map(row=> row.map(v=> `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+}
+
+// ---------- Helpers ----------
+function escapeHtml(str){ return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function updateUI(){
+  updateProgress();
+  totalPairsSpan.textContent = totalPairs;
+  if(!currentPair) chooseNext();
+  saveState();
+}
+
+// ---------- Boot sequence ----------
+(function boot(){
+  // initialize matrix
+  initMatrix();
+  // try load
+  const loaded = loadState();
+  if(!loaded){
+    // already initMatrix called; keep empty.
+  }
+  updateUI();
+  chooseNext();
+})();
+
+</script>
+</body>
+</html>
